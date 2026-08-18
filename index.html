@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neo Engine Pro • Admin Panel</title>
+    <style>
+        body {
+            background-color: #0B101D;
+            color: #FFFFFF;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: #121822;
+            padding: 20px;
+            border-radius: 14px;
+            border: 2px solid #00E5FF;
+        }
+        h2 {
+            color: #00E5FF;
+            text-align: center;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #8A99AD;
+            font-size: 13px;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            background: #1A212D;
+            border: 1px solid #1F3548;
+            color: #FFF;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #00E5FF;
+            color: #0B101D;
+            border: none;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #00b4cc;
+        }
+        .log-box {
+            margin-top: 20px;
+            background: #161B22;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #1F3548;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>NEO ENGINE • ADMIN PANEL</h2>
+    
+    <div class="form-group">
+        <label>Generated Key / Custom Key</label>
+        <input type="text" id="keyInput" placeholder="e.g. NEO-PRO-9988-7766-5544">
+        <button onclick="generateRandomKey()" style="background: #1F3548; color: #00E5FF; margin-top: 5px; padding: 6px;">Generate Random Key</button>
+    </div>
+
+    <div class="form-group">
+        <label>Key Status</label>
+        <select id="statusSelect">
+            <option value="active">Active</option>
+            <option value="banned">Banned / Expired</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>Device ID (Leave blank to reset binding)</label>
+        <input type="text" id="deviceIdInput" value="" placeholder="Empty allows fresh login">
+    </div>
+
+    <button onclick="saveKeyToFirebase()">ADD / UPDATE KEY</button>
+
+    <div class="log-box" id="logBox">Status: Ready to connect Firebase...</div>
+</div>
+
+<script>
+    const FIREBASE_URL = "https://tsx-gamekey-store-default-rtdb.firebaseio.com/";
+
+    function generateRandomKey() {
+        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        let key = "NEO-";
+        for (let i = 0; i < 16; i++) {
+            key += chars.charAt(Math.floor(Math.random() * chars.length));
+            if ((i + 1) % 4 === 0 && i < 15) key += "-";
+        }
+        document.getElementById("keyInput").value = key;
+    }
+
+    function log(msg) {
+        document.getElementById("logBox").innerText = msg;
+    }
+
+    async function saveKeyToFirebase() {
+        const key = document.getElementById("keyInput").value.trim();
+        const status = document.getElementById("statusSelect").value;
+        const deviceId = document.getElementById("deviceIdInput").value.trim();
+
+        if (!key) {
+            alert("Please enter or generate a key!");
+            return;
+        }
+
+        const data = {
+            status: status,
+            device_id: deviceId
+        };
+
+        log("Saving key to Firebase...");
+
+        try {
+            const response = await fetch(`${FIREBASE_URL}/keys/${key}.json`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                log(`Success! Key [${key}] saved successfully.`);
+                alert("Key added/updated successfully in Firebase!");
+            } else {
+                log("Error: Failed to save key.");
+            }
+        } catch (error) {
+            log("Network Error: " + error.message);
+        }
+    }
+</script>
+
+</body>
+</html>
